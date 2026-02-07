@@ -228,7 +228,6 @@ void speedtest_send() {
 //
 // returns false on compare ok, true on fail
 bool verify(const uint8_t *buffer, uint16_t len) {
-  set_data_as_input();
   while (len > 0) {
     gpio_put(PIN_OUTPUT_EN, false);
     busy_wait_ns(100); //better safe than sorry
@@ -244,7 +243,6 @@ bool verify(const uint8_t *buffer, uint16_t len) {
     addr_increment(true);
     len -= 2;
 	}
-	set_data_as_output();
 	return false;
 }
 
@@ -264,7 +262,7 @@ void initports() {
 
   gpio_pull_up(PIN_RDY_BSY);
 
-  set_data_as_output();
+  set_data_as_input();
   gpio_set_dir_out_masked(ADDR_GPIO_MASK << ADDR_GPIO_SHIFT);
 };
 
@@ -474,7 +472,6 @@ int main() {
               default: bss = BSS_WORD; break;
             }
 
-            set_data_as_input();
 						state = S_READING;
 					}
 					else if ((in_data>>1)==12) {	//8'b0001100z: WRITE
@@ -571,7 +568,6 @@ int main() {
 					}
 				}
 				
-        set_data_as_output();
 				state = S_IDLE;
 				break;
 
@@ -585,6 +581,7 @@ int main() {
 			case S_WDATA2:
 				if ((in_data = stdio_getchar()) >= 0) {
 					uint16_t to_write = (uint16_t)(wdata1) << 8 | in_data;
+          set_data_as_output();
           set_data_pins(to_write);
 					busy_wait_ns(100);
 					state = S_WRITING;
@@ -596,6 +593,7 @@ int main() {
 				if (do_increment)
 					addr_increment(true);
 				state = S_IDLE;
+        set_data_as_input();
 				break;
 
 			case S_WRITEWORD: //"single word program mode"
@@ -614,6 +612,7 @@ int main() {
 
 				vaddr = ADDR;
 
+        set_data_as_output();
         uintptr_t i = 0;
 				for (; i < BSS_4; i += 2) {
 					if ((buf_write[i] == 0xFF) && (buf_write[i+1] == 0xFF)) {
@@ -631,6 +630,7 @@ int main() {
 					if (!state_waiting1(false))
 						break;
 				}
+        set_data_as_input();
 				if (i < BSS_4) {	//if ack timeout, prepare to send FAIL!
 					tx_data = 'T';
 					tx_wr = true;
@@ -665,6 +665,7 @@ int main() {
 
 				vaddr = ADDR;
 
+        set_data_as_output();
 				// enter unlock bypass mode
 				put_address(offset_2nddie << 16 | 0x555); put_data(0xAA);
 				put_address(offset_2nddie << 16 | 0x2AA); put_data(0x55);
@@ -688,6 +689,7 @@ int main() {
 				//exit unlock bypass mode
 				put_data(0x90);
 				put_data(0x0);
+        set_data_as_input();
 
 				if (i < BSS_4) {	//if ack timeout, prepare to send FAIL!
 					tx_data = 'T';
@@ -727,6 +729,7 @@ int main() {
         uint8_t k;
 				vaddr = ADDR;
 				
+        set_data_as_output();
 				for (i = 0; i < BSS_4; i += 64) {
 					saddr = ADDR;
 					
@@ -746,7 +749,8 @@ int main() {
 					//wait for RY/BY
 					if (!state_waiting1(0))
 						break;
-				}		
+				}
+        set_data_as_input();
 
 				if (i < BSS_4) {	//if ack timeout, prepare to send FAIL!
 					tx_data = 'T';
