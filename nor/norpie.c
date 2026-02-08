@@ -134,7 +134,7 @@ void put_data(uint16_t data) {
   gpio_put(PIN_WRITE_EN, false);
   // WE required hold time seems to be zero
   // wait anyway, wire to the flash might be long-ish
-  busy_wait_ns(20);
+  busy_wait_ns(40);
   gpio_put(PIN_WRITE_EN, true);
 }
 
@@ -509,7 +509,7 @@ int main() {
 					else if ((in_data>>7)==1) {		//8'b1zzzzzzz: ADDR
 						//CONT_PORT |= (1<<CONT_CE); //HIGH
             // ADDR is sent highest byte first
-						ADDR = (in_data & 0x7F << 16) | (ADDR & 0x00FFFF);
+						ADDR = (in_data & 0x7F) << 16 | (ADDR & 0x00FFFF);
 						state = S_ADDR2;
 					}
 				}
