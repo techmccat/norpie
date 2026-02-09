@@ -52,25 +52,25 @@ const uint64_t CONTROL_GPIO_MASK = 0x3f;
 const uint64_t DATA_GPIO_MASK = 0xffff;
 
 // Define state
-#define S_IDLE			0
-#define S_DELAY			1
-#define S_ADDR2			2
-#define S_ADDR3			3
-#define S_READING		4
-#define S_WDATA1		5
-#define S_WDATA2		6
-#define S_WRITING		7
-#define S_WAITING		8
-#define S_WRITEWORD		9
-#define S_WRITEWORDUBM	10
-#define S_WRITEWBP		11
+#define S_IDLE      0
+#define S_DELAY     1
+#define S_ADDR2     2
+#define S_ADDR3     3
+#define S_READING   4
+#define S_WDATA1    5
+#define S_WDATA2    6
+#define S_WRITING   7
+#define S_WAITING   8
+#define S_WRITEWORD   9
+#define S_WRITEWORDUBM  10
+#define S_WRITEWBP    11
 
 // Define block/sector size for reading/writing
-#define BSS_4		  0x01000	//2Kwords = 4KB
-#define BSS_8		  0x02000	//4Kwords = 8KB
-#define BSS_64		0x10000	//32Kwords = 64KB
-#define BSS_128		0x20000	//64Kwords = 128KB
-#define BSS_WORD	0x00002	//word = 2Bytes
+#define BSS_4     0x01000 //2Kwords = 4KB
+#define BSS_8     0x02000 //4Kwords = 8KB
+#define BSS_64    0x10000 //32Kwords = 64KB
+#define BSS_128   0x20000 //64Kwords = 128KB
+#define BSS_WORD  0x00002 //word = 2Bytes
 
 #define set_data_as_input() gpio_set_dir_in_masked64(DATA_GPIO_MASK << DATA_GPIO_SHIFT)
 #define set_data_as_output() gpio_set_dir_out_masked64(DATA_GPIO_MASK << DATA_GPIO_SHIFT)
@@ -126,7 +126,7 @@ void put_address(uint32_t address) {
   gpio_put_masked(ADDR_GPIO_MASK << ADDR_GPIO_SHIFT, address << ADDR_GPIO_SHIFT);
 };
 void set_data_pins(uint16_t data) {
-  gpio_put_masked64(DATA_GPIO_MASK << DATA_GPIO_SHIFT, (uint64_t)(data) << DATA_GPIO_SHIFT);
+  gpio_put_masked64(DATA_GPIO_MASK << DATA_GPIO_SHIFT, (uint64_t)(data) << DATA_GPIO_SHIFTcm);
 }
 void put_data(uint16_t data) {
   set_data_pins(data);
@@ -148,19 +148,19 @@ void addr_increment(bool lock_address) {
 
 // wait for max. 17 seconds for RY/BY high
 bool state_waiting1(bool do_increment) {
-	//wait 200ns for RY/BY to become active
-	busy_wait_ns(200);
-	
-	//approx. 17secs
+  //wait 200ns for RY/BY to become active
+  busy_wait_ns(200);
+  
+  //approx. 17secs
   absolute_time_t timeout = make_timeout_time_ms(17000);
-	while (!time_reached(timeout)) {
-		if (gpio_get(PIN_RDY_BSY)) {
-			if (do_increment)
-				addr_increment(true);
-			return true;
-		}
-	}	
-	return false;
+  while (!time_reached(timeout)) {
+    if (gpio_get(PIN_RDY_BSY)) {
+      if (do_increment)
+        addr_increment(true);
+      return true;
+    }
+  } 
+  return false;
 }
 
 // wait for RY/BY high while flashing the LED fast
@@ -203,7 +203,7 @@ void bootloader() {
 
 // pure serial receive takes TODO secs for 16MB
 void speedtest_receive() {
-	uint8_t buf_write[BSS_4];
+  uint8_t buf_write[BSS_4];
 
   if (getchar_until_timeout(buf_write, BSS_4, 500)) {
     //if receiving timeout, prepare to send FAIL!
@@ -242,8 +242,8 @@ bool verify(const uint8_t *buffer, uint16_t len) {
     gpio_put(PIN_OUTPUT_EN, true);
     addr_increment(true);
     len -= 2;
-	}
-	return false;
+  }
+  return false;
 }
 
 // sets up the input ports in the following way:
@@ -307,68 +307,68 @@ void flash_led(uint8_t count) {
 
 // slow fade (~5s period) led until usb detected, then flash led and return
 void fade_led() {
-	for (int i=0; i<256; i+=5)
-	{
-		set_led_brightness(i);
-		sleep_ms(20);
+  for (int i=0; i<256; i+=5)
+  {
+    set_led_brightness(i);
+    sleep_ms(20);
 
-		if (stdio_usb_connected()) {
-			//configure all i/o lines (and set tristate=low)
-			initports();
-			flash_led(5);
-			return;
-		}
-	}
+    if (stdio_usb_connected()) {
+      //configure all i/o lines (and set tristate=low)
+      initports();
+      flash_led(5);
+      return;
+    }
+  }
 
-	for (int i=255; i>=0; i-=5)
-	{
-		set_led_brightness(i);
-		sleep_ms(20);
+  for (int i=255; i>=0; i-=5)
+  {
+    set_led_brightness(i);
+    sleep_ms(20);
 
-		if (stdio_usb_connected()) {
-			//configure all i/o lines (and set tristate=low)
-			initports();
-			flash_led(5);
-			return;
-		}
-	}
+    if (stdio_usb_connected()) {
+      //configure all i/o lines (and set tristate=low)
+      initports();
+      flash_led(5);
+      return;
+    }
+  }
 
   return;
 }
 
 // fast fade (~2.5s period) led until usb cmd received
 int16_t fade_led_wait_for_cmd(void) {
-	int16_t in_data;
+  int16_t in_data;
 
-	for (int i=0; i<256; i+=5)
-	{
-		set_led_brightness(i);
-		sleep_ms(10);
+  for (int i=0; i<256; i+=5)
+  {
+    set_led_brightness(i);
+    sleep_ms(10);
 
-		if ((in_data = stdio_getchar()) >= 0) {
-			set_led_brightness(0);
-			return in_data;
-		}
-	}
+    if ((in_data = stdio_getchar()) >= 0) {
+      set_led_brightness(0);
+      return in_data;
+    }
+  }
 
-	for (int i=255; i>=0; i-=5)
-	{
-		set_led_brightness(i);
-		sleep_ms(10);
+  for (int i=255; i>=0; i-=5)
+  {
+    set_led_brightness(i);
+    sleep_ms(10);
 
-		if ((in_data = stdio_getchar()) >= 0) {
-			set_led_brightness(0);
-			return in_data;
-		}
-	}
-	
-	return -1;
+    if ((in_data = stdio_getchar()) >= 0) {
+      set_led_brightness(0);
+      return in_data;
+    }
+  }
+  
+  return -1;
 }
 
 int main() {
-	uint32_t bss = BSS_128;
-	uint32_t vaddr;
-	int16_t in_data;
+  uint32_t bss = BSS_128;
+  uint32_t vaddr;
+  int16_t in_data;
 
   uint8_t wdata1;
   uint8_t state = S_IDLE;
@@ -377,94 +377,94 @@ int main() {
   uint8_t tx_data = 0;
   uint8_t offset_2nddie = 0;
   uint8_t buf_ix = 0;
-	uint8_t led_state = 0;
+  uint8_t led_state = 0;
 
   bool tx_wr = false;
   bool do_increment = false;
   bool do_verify = false;
 
-	uint8_t buf_read[64];
-	uint8_t buf_write[BSS_4];
+  uint8_t buf_read[64];
+  uint8_t buf_write[BSS_4];
 
   gpio_initial_setup();
 
   stdio_usb_init();
 
   while (1) {
-		// wait for the user to run client app
-		// which sets DTR to indicate it is ready to receive.
-		//while (!(usb_serial_get_control() & USB_SERIAL_RTS)) /* wait */ ;
+    // wait for the user to run client app
+    // which sets DTR to indicate it is ready to receive.
+    //while (!(usb_serial_get_control() & USB_SERIAL_RTS)) /* wait */ ;
 
-		// discard anything that was received prior.  Sometimes the
-		// operating system or other software will send a modem
-		// "AT command", which can still be buffered.
+    // discard anything that was received prior.  Sometimes the
+    // operating system or other software will send a modem
+    // "AT command", which can still be buffered.
     // don't actually discard because this eats the initial ping (TODO: DTR detect)
-		// usb_serial_flush_input();
+    // usb_serial_flush_input();
 
     while (!stdio_usb_connected()) {
       fade_led();
     }
 
-		while (stdio_usb_connected()) { // is user still connected?
-			tx_wr = false;
-			switch (state) {
-			case S_IDLE:
-				if ((in_data = fade_led_wait_for_cmd()) != -1) {
-					// command
-					if (in_data == 0) {				//8'b00000000: NOP
-					}
-          else if (in_data == 1) {		//8'b00000001: READSTATE
-						tx_data = state_byte();
-						tx_wr = true;
-					}
-          else if (in_data == 2) {		//8'b00000010: PING1
-						tx_data = 0x42;
-						tx_wr = true;
-					}
-          else if (in_data == 3) {		//8'b00000011: PING2
-						tx_data = 0xbd;
-						tx_wr = true;
-					}
-					else if (in_data == 4) {		//8'b00000100: BOOTLOADER
-						bootloader();
-					}
-					else if (in_data == 5) {		//8'b00000101: ADDR_INCR
-						addr_increment(true);
-					}
-					else if ((in_data>>1)==3) {		//8'b0000011z: TRISTATE
-						if (in_data & 1)
-							initports();
-							//CONT_PORT &= ~(1<<CONT_TRI); //LOW
-						else
-							releaseports();
-							//CONT_PORT |= (1<<CONT_TRI); //HIGH
-					}
-					else if ((in_data>>1)==4) {		//8'b0000100z: RESET
-						if (in_data & 1)
+    while (stdio_usb_connected()) { // is user still connected?
+      tx_wr = false;
+      switch (state) {
+      case S_IDLE:
+        if ((in_data = fade_led_wait_for_cmd()) != -1) {
+          // command
+          if (in_data == 0) {       //8'b00000000: NOP
+          }
+          else if (in_data == 1) {    //8'b00000001: READSTATE
+            tx_data = state_byte();
+            tx_wr = true;
+          }
+          else if (in_data == 2) {    //8'b00000010: PING1
+            tx_data = 0x42;
+            tx_wr = true;
+          }
+          else if (in_data == 3) {    //8'b00000011: PING2
+            tx_data = 0xbd;
+            tx_wr = true;
+          }
+          else if (in_data == 4) {    //8'b00000100: BOOTLOADER
+            bootloader();
+          }
+          else if (in_data == 5) {    //8'b00000101: ADDR_INCR
+            addr_increment(true);
+          }
+          else if ((in_data>>1)==3) {   //8'b0000011z: TRISTATE
+            if (in_data & 1)
+              initports();
+              //CONT_PORT &= ~(1<<CONT_TRI); //LOW
+            else
+              releaseports();
+              //CONT_PORT |= (1<<CONT_TRI); //HIGH
+          }
+          else if ((in_data>>1)==4) {   //8'b0000100z: RESET
+            if (in_data & 1)
               gpio_put(PIN_RESET, false);
-						else
+            else
               gpio_put(PIN_RESET, true);
-					}
-					/* else if ((in_data>>1)==6) {		//8'b0000110z: INIT/RELEASE PORTS
-						if (in_data & 1)
-							initports();
-						else
-							releaseports();
-					} */
-					/* else if (in_data == 12) {		//8'b00001101: SPEEDTEST_READ
-						speedtest_send();
-					}
-					else if (in_data == 13) {		//8'b00001100: SPEEDTEST_WRITE
-						speedtest_receive();
-					} */
-					else if ((in_data>>1)==6) {		//8'b0000110z: VERIFY
-						do_verify = in_data & 1 != 0;
-					}
-					else if ((in_data>>1)==7) {		//8'b0000111z: WAIT
-						do_increment = in_data & 1 != 0;
-						state = S_WAITING;
-					}
-					else if ((in_data>>3)==2) {		//8'b00010zzz: READ
+          }
+          /* else if ((in_data>>1)==6) {    //8'b0000110z: INIT/RELEASE PORTS
+            if (in_data & 1)
+              initports();
+            else
+              releaseports();
+          } */
+          /* else if (in_data == 12) {    //8'b00001101: SPEEDTEST_READ
+            speedtest_send();
+          }
+          else if (in_data == 13) {   //8'b00001100: SPEEDTEST_WRITE
+            speedtest_receive();
+          } */
+          else if ((in_data>>1)==6) {   //8'b0000110z: VERIFY
+            do_verify = in_data & 1 != 0;
+          }
+          else if ((in_data>>1)==7) {   //8'b0000111z: WAIT
+            do_increment = in_data & 1 != 0;
+            state = S_WAITING;
+          }
+          else if ((in_data>>3)==2) {   //8'b00010zzz: READ
             switch (in_data & 0x7) {
               case 0: bss = BSS_4; break;
               case 1: bss = BSS_8; break;
@@ -473,79 +473,79 @@ int main() {
               default: bss = BSS_WORD; break;
             }
 
-						state = S_READING;
-					}
-					else if ((in_data>>1)==12) {	//8'b0001100z: WRITE
+            state = S_READING;
+          }
+          else if ((in_data>>1)==12) {  //8'b0001100z: WRITE
             gpio_put(PIN_OUTPUT_EN, true);
             gpio_put(PIN_WRITE_EN, false);
             gpio_put(PIN_CHIP_EN, false);
-						do_increment = in_data & 1 != 0;
-						state = S_WDATA1;
-					}
-					else if ((in_data>>1)==0x0D) {	//8'b0001101z: WRITEWORD
+            do_increment = in_data & 1 != 0;
+            state = S_WDATA1;
+          }
+          else if ((in_data>>1)==0x0D) {  //8'b0001101z: WRITEWORD
             gpio_put(PIN_OUTPUT_EN, true);
             gpio_put(PIN_CHIP_EN, false);
-						offset_2nddie = (in_data & 1) ? 0x40 : 0; //A22=HIGH for Samsung K8Q2815
-						do_increment = false;
-						state = S_WRITEWORD;
-					}
-					else if ((in_data>>1)==0x0E) {	//8'b0001110z: WRITEWORDUBM
-            gpio_put(PIN_OUTPUT_EN, true);
-            gpio_put(PIN_CHIP_EN, false);
-						offset_2nddie = (in_data & 1) ? 0x40 : 0; //A22=HIGH for Samsung K8Q2815
-						do_increment = false;
-						state = S_WRITEWORDUBM;
-					}
-					else if ((in_data>>1)==0x0F) {	//8'b0001111z: WRITEWBP
-            gpio_put(PIN_OUTPUT_EN, true);
-            gpio_put(PIN_CHIP_EN, false);
-						offset_2nddie = 0;
+            offset_2nddie = (in_data & 1) ? 0x40 : 0; //A22=HIGH for Samsung K8Q2815
             do_increment = false;
-						state = S_WRITEWBP;
-					}
-					else if ((in_data>>6)==1) {		//8'b01zzzzzz: DELAY
-						delay_ticks = in_data & 0x3F;
-						state = S_DELAY;
-					}
-					else if ((in_data>>7)==1) {		//8'b1zzzzzzz: ADDR
-						//CONT_PORT |= (1<<CONT_CE); //HIGH
+            state = S_WRITEWORD;
+          }
+          else if ((in_data>>1)==0x0E) {  //8'b0001110z: WRITEWORDUBM
+            gpio_put(PIN_OUTPUT_EN, true);
+            gpio_put(PIN_CHIP_EN, false);
+            offset_2nddie = (in_data & 1) ? 0x40 : 0; //A22=HIGH for Samsung K8Q2815
+            do_increment = false;
+            state = S_WRITEWORDUBM;
+          }
+          else if ((in_data>>1)==0x0F) {  //8'b0001111z: WRITEWBP
+            gpio_put(PIN_OUTPUT_EN, true);
+            gpio_put(PIN_CHIP_EN, false);
+            offset_2nddie = 0;
+            do_increment = false;
+            state = S_WRITEWBP;
+          }
+          else if ((in_data>>6)==1) {   //8'b01zzzzzz: DELAY
+            delay_ticks = in_data & 0x3F;
+            state = S_DELAY;
+          }
+          else if ((in_data>>7)==1) {   //8'b1zzzzzzz: ADDR
+            //CONT_PORT |= (1<<CONT_CE); //HIGH
             // ADDR is sent highest byte first
-						ADDR = (in_data & 0x7F) << 16 | (ADDR & 0x00FFFF);
-						state = S_ADDR2;
-					}
-				}
-				break;
+            ADDR = (in_data & 0x7F) << 16 | (ADDR & 0x00FFFF);
+            state = S_ADDR2;
+          }
+        }
+        break;
 
       // delay is expressed as 60MHz clocks
       // so ~16.7ns per clock
-			case S_DELAY: 
+      case S_DELAY: 
         sleep_us(delay_ticks / 60);
         busy_wait_ns(17 * (delay_ticks % 60));
         state = S_IDLE;
-				break;
+        break;
 
-			case S_ADDR2:
-				if ((in_data = stdio_getchar()) >= 0) {
+      case S_ADDR2:
+        if ((in_data = stdio_getchar()) >= 0) {
           ADDR = ADDR & 0xFF00FF | (uint32_t)(in_data << 8);
-					state = S_ADDR3;
-				}
-				break;
+          state = S_ADDR3;
+        }
+        break;
 
       // ADDR3 is actually the first address byte
-			case S_ADDR3:
-				if ((in_data = stdio_getchar()) >= 0) {
-					ADDR = ADDR & 0xFFFF00 | (uint32_t)in_data;
+      case S_ADDR3:
+        if ((in_data = stdio_getchar()) >= 0) {
+          ADDR = ADDR & 0xFFFF00 | (uint32_t)in_data;
           put_address(ADDR);
-					//CONT_PORT &= ~(1<<CONT_CE); //LOW
-					state = S_IDLE;
-				}
-				break;
+          //CONT_PORT &= ~(1<<CONT_CE); //LOW
+          state = S_IDLE;
+        }
+        break;
 
-			case S_READING:
-				led_state ^= 0xFF;
-				set_led_brightness(led_state);
-				
-				if (bss == BSS_WORD) {
+      case S_READING:
+        led_state ^= 0xFF;
+        set_led_brightness(led_state);
+        
+        if (bss == BSS_WORD) {
           gpio_put(PIN_OUTPUT_EN, false);
           busy_wait_ns(100); //better safe than sorry
           uint16_t data = read_data();
@@ -554,56 +554,56 @@ int main() {
           gpio_put(PIN_OUTPUT_EN, true);
         } else {
           uintptr_t addr, buf_ix;
-					for (addr = buf_ix = 0; addr != bss / 2; ++addr) {
+          for (addr = buf_ix = 0; addr != bss / 2; ++addr) {
             gpio_put(PIN_OUTPUT_EN, false);
-						busy_wait_ns(100); //better safe than sorry
+            busy_wait_ns(100); //better safe than sorry
             uint16_t data = read_data();
-						buf_read[buf_ix++] = (uint8_t)(data >> 8 & 0xFF);
-						buf_read[buf_ix++] = (uint8_t)(data & 0xFF);
+            buf_read[buf_ix++] = (uint8_t)(data >> 8 & 0xFF);
+            buf_read[buf_ix++] = (uint8_t)(data & 0xFF);
             gpio_put(PIN_OUTPUT_EN, true);
-						addr_increment(true);
-						if (buf_ix == 64) {
-							usb_serial_write(buf_read, buf_ix);
-							buf_ix = 0;
-						}
-					}
-				}
-				
-				state = S_IDLE;
-				break;
+            addr_increment(true);
+            if (buf_ix == 64) {
+              usb_serial_write(buf_read, buf_ix);
+              buf_ix = 0;
+            }
+          }
+        }
+        
+        state = S_IDLE;
+        break;
 
-			case S_WDATA1:
-				if ((in_data = stdio_getchar()) >= 0) {
-					wdata1 = (uint8_t)in_data;
-					state = S_WDATA2;
-				}
-				break;
+      case S_WDATA1:
+        if ((in_data = stdio_getchar()) >= 0) {
+          wdata1 = (uint8_t)in_data;
+          state = S_WDATA2;
+        }
+        break;
 
-			case S_WDATA2:
-				if ((in_data = stdio_getchar()) >= 0) {
-					uint16_t to_write = (uint16_t)(wdata1) << 8 | in_data;
+      case S_WDATA2:
+        if ((in_data = stdio_getchar()) >= 0) {
+          uint16_t to_write = (uint16_t)(wdata1) << 8 | in_data;
           set_data_as_output();
           gpio_put(PIN_WRITE_EN, false);
           set_data_pins(to_write);
-					busy_wait_ns(100);
-					state = S_WRITING;
-				}
-				break;
+          busy_wait_ns(100);
+          state = S_WRITING;
+        }
+        break;
 
-			case S_WRITING:
+      case S_WRITING:
         gpio_put(PIN_WRITE_EN, true);
-				if (do_increment)
-					addr_increment(true);
-				state = S_IDLE;
-				busy_wait_ns(100);
+        if (do_increment)
+          addr_increment(true);
+        state = S_IDLE;
+        busy_wait_ns(100);
         set_data_as_input();
-				break;
+        break;
 
-			case S_WRITEWORD: //"single word program mode"
-				state = S_IDLE;
+      case S_WRITEWORD: //"single word program mode"
+        state = S_IDLE;
 
-				led_state ^= 255;
-				set_led_brightness(led_state);
+        led_state ^= 255;
+        set_led_brightness(led_state);
 
         if (getchar_until_timeout(buf_write, BSS_4, 1000)) {
           //if receiving timeout, prepare to send FAIL!
@@ -613,182 +613,182 @@ int main() {
           break;
         }
 
-				vaddr = ADDR;
+        vaddr = ADDR;
 
         set_data_as_output();
         uintptr_t i = 0;
-				for (; i < BSS_4; i += 2) {
-					if ((buf_write[i] == 0xFF) && (buf_write[i+1] == 0xFF)) {
-						addr_increment(false);
-						continue;
-					}
+        for (; i < BSS_4; i += 2) {
+          if ((buf_write[i] == 0xFF) && (buf_write[i+1] == 0xFF)) {
+            addr_increment(false);
+            continue;
+          }
 
-					put_address(offset_2nddie << 16 | 0x555); put_data(0xAA);
-					put_address(offset_2nddie << 16 | 0x2AA); put_data(0x55);
-					put_address(offset_2nddie << 16 | 0x555); put_data(0xA0);
-					put_address(ADDR);
+          put_address(offset_2nddie << 16 | 0x555); put_data(0xAA);
+          put_address(offset_2nddie << 16 | 0x2AA); put_data(0x55);
+          put_address(offset_2nddie << 16 | 0x555); put_data(0xA0);
+          put_address(ADDR);
           put_data((uint16_t)(buf_write[i]) << 8 | (uint16_t)(buf_write[i+1]));
 
-					addr_increment(false);
-					if (!state_waiting1(false))
-						break;
-				}
+          addr_increment(false);
+          if (!state_waiting1(false))
+            break;
+        }
         set_data_as_input();
-				if (i < BSS_4) {	//if ack timeout, prepare to send FAIL!
-					tx_data = 'T';
-					tx_wr = true;
-					break; //and exit case
-				}
+        if (i < BSS_4) {  //if ack timeout, prepare to send FAIL!
+          tx_data = 'T';
+          tx_wr = true;
+          break; //and exit case
+        }
 
-				if (do_verify) {
-					ADDR = vaddr;
-					put_address(vaddr);
-					
-					if (verify(buf_write, BSS_4) == 1) {
-						tx_data = 'V';
-						tx_wr = true;
-					}
-				} else {
-          tx_data = 'K';		//ALL OK! prepare OK response
+        if (do_verify) {
+          ADDR = vaddr;
+          put_address(vaddr);
+          
+          if (verify(buf_write, BSS_4) == 1) {
+            tx_data = 'V';
+            tx_wr = true;
+          }
+        } else {
+          tx_data = 'K';    //ALL OK! prepare OK response
           tx_wr = true;
         }
-				break;
+        break;
 
-			case S_WRITEWORDUBM: //"single word unlock bypass mode"
-				state = S_IDLE;
+      case S_WRITEWORDUBM: //"single word unlock bypass mode"
+        state = S_IDLE;
 
-				led_state ^= 255;
-				set_led_brightness(led_state);
+        led_state ^= 255;
+        set_led_brightness(led_state);
 
         if (getchar_until_timeout(buf_write, BSS_4, 1000)) {
-					tx_data = 'R'; //if receiving timeout, prepare to send FAIL!
-					tx_wr = true;
-					break;			//and exit case
+          tx_data = 'R'; //if receiving timeout, prepare to send FAIL!
+          tx_wr = true;
+          break;      //and exit case
         }
 
-				vaddr = ADDR;
+        vaddr = ADDR;
 
         set_data_as_output();
-				// enter unlock bypass mode
-				put_address(offset_2nddie << 16 | 0x555); put_data(0xAA);
-				put_address(offset_2nddie << 16 | 0x2AA); put_data(0x55);
-				put_address(offset_2nddie << 16 | 0x555); put_data(0x20);
-				put_address(ADDR);
+        // enter unlock bypass mode
+        put_address(offset_2nddie << 16 | 0x555); put_data(0xAA);
+        put_address(offset_2nddie << 16 | 0x2AA); put_data(0x55);
+        put_address(offset_2nddie << 16 | 0x555); put_data(0x20);
+        put_address(ADDR);
 
-				for (i = 0; i < BSS_4; i += 2) {
-					if ((buf_write[i] == 0xFF) && (buf_write[i+1] == 0xFF)) {
-						addr_increment(1);
-						continue;
-					}
+        for (i = 0; i < BSS_4; i += 2) {
+          if ((buf_write[i] == 0xFF) && (buf_write[i+1] == 0xFF)) {
+            addr_increment(1);
+            continue;
+          }
 
-					put_data(0xA0);
-					put_data((uint16_t)(buf_write[i] << 8) | (uint16_t)(buf_write[i+1]));
+          put_data(0xA0);
+          put_data((uint16_t)(buf_write[i] << 8) | (uint16_t)(buf_write[i+1]));
 
-					//wait for RY/BY and increment address
-					if (!state_waiting1(1))
-						break;
-				}		
+          //wait for RY/BY and increment address
+          if (!state_waiting1(1))
+            break;
+        }   
 
-				//exit unlock bypass mode
-				put_data(0x90);
-				put_data(0x0);
+        //exit unlock bypass mode
+        put_data(0x90);
+        put_data(0x0);
         set_data_as_input();
 
-				if (i < BSS_4) {	//if ack timeout, prepare to send FAIL!
-					tx_data = 'T';
-					tx_wr = true;
-					break;			//and exit case
-				}
+        if (i < BSS_4) {  //if ack timeout, prepare to send FAIL!
+          tx_data = 'T';
+          tx_wr = true;
+          break;      //and exit case
+        }
 
-				if (do_verify == 1) {
-					ADDR = vaddr;
-					put_address(vaddr);
-					
-					if (verify(buf_write, BSS_4)) {
-						tx_data = 'V';
-						tx_wr = true;
-						break;			//and exit case
-					}
-				}
+        if (do_verify == 1) {
+          ADDR = vaddr;
+          put_address(vaddr);
+          
+          if (verify(buf_write, BSS_4)) {
+            tx_data = 'V';
+            tx_wr = true;
+            break;      //and exit case
+          }
+        }
 
-				tx_data = 'K';		//ALL OK! prepare OK response
-				tx_wr = true;
-				break;
+        tx_data = 'K';    //ALL OK! prepare OK response
+        tx_wr = true;
+        break;
 
-			case S_WRITEWBP: //"write buffer programming"
-				state = S_IDLE;
+      case S_WRITEWBP: //"write buffer programming"
+        state = S_IDLE;
 
-				led_state ^= 255;
-				set_led_brightness(led_state);
-				
+        led_state ^= 255;
+        set_led_brightness(led_state);
+        
         if (getchar_until_timeout(buf_write, BSS_4, 1000)) {
           //if receiving timeout, prepare to send FAIL!
-					tx_data = 'R';
-					tx_wr = true;
-					break;			//and exit case
+          tx_data = 'R';
+          tx_wr = true;
+          break;      //and exit case
         }
-				
+        
         uint32_t saddr = ADDR;
         uint8_t k;
-				vaddr = ADDR;
-				
+        vaddr = ADDR;
+        
         set_data_as_output();
-				for (i = 0; i < BSS_4; i += 64) {
-					saddr = ADDR;
-					
-					// enter write buffer programming mode
-					put_address(0x555); put_data(0xAA);
-					put_address(0x2AA); put_data(0x55);
-					put_address(saddr); put_data(0x25);
-					put_address(saddr); put_data(0x1F);
+        for (i = 0; i < BSS_4; i += 64) {
+          saddr = ADDR;
+          
+          // enter write buffer programming mode
+          put_address(0x555); put_data(0xAA);
+          put_address(0x2AA); put_data(0x55);
+          put_address(saddr); put_data(0x25);
+          put_address(saddr); put_data(0x1F);
 
-					for (uintptr_t k = 0; k < 64; k += 2) {
-						put_data((uint16_t)(buf_write[i+k]) << 8 | (uint16_t)(buf_write[i+k+1]));
-						addr_increment(1);
-					}
+          for (uintptr_t k = 0; k < 64; k += 2) {
+            put_data((uint16_t)(buf_write[i+k]) << 8 | (uint16_t)(buf_write[i+k+1]));
+            addr_increment(1);
+          }
 
-					put_address(saddr); put_data(0x29);
+          put_address(saddr); put_data(0x29);
 
-					//wait for RY/BY
-					if (!state_waiting1(0))
-						break;
-				}
+          //wait for RY/BY
+          if (!state_waiting1(0))
+            break;
+        }
         set_data_as_input();
 
-				if (i < BSS_4) {	//if ack timeout, prepare to send FAIL!
-					tx_data = 'T';
-					tx_wr = true;
-					break;			//and exit case
-				}
-				
-				if (do_verify == 1) {
-					ADDR = vaddr;
-					put_address(vaddr);
-					
-					if (verify(buf_write, BSS_4)) {
-						tx_data = 'V';
-						tx_wr = true;
-						break;			//and exit case
-					}
-				}
+        if (i < BSS_4) {  //if ack timeout, prepare to send FAIL!
+          tx_data = 'T';
+          tx_wr = true;
+          break;      //and exit case
+        }
+        
+        if (do_verify == 1) {
+          ADDR = vaddr;
+          put_address(vaddr);
+          
+          if (verify(buf_write, BSS_4)) {
+            tx_data = 'V';
+            tx_wr = true;
+            break;      //and exit case
+          }
+        }
 
-				tx_data = 'K';		//ALL OK! prepare OK response
-				tx_wr = true;
-				break;
+        tx_data = 'K';    //ALL OK! prepare OK response
+        tx_wr = true;
+        break;
 
-			case S_WAITING:
-				state = state_waiting2(do_increment);
-				break;
+      case S_WAITING:
+        state = state_waiting2(do_increment);
+        break;
 
-			default:
-				break;
-			}
-				
-			if (tx_wr) {
-				stdio_putchar_raw(tx_data);
-			}
+      default:
+        break;
+      }
+        
+      if (tx_wr) {
+        stdio_putchar_raw(tx_data);
+      }
 
-			set_led_brightness(0);
-		}		
-	}
+      set_led_brightness(0);
+    }   
+  }
 }
