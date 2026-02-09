@@ -33,7 +33,7 @@ class TeensySerial(object):
 		if isinstance(s,int):
 			s = bytes((s,))
 		elif isinstance(s,tuple) or isinstance(s,list):
-			s = b''.join([bytes((c,)) for c in s])
+			s = bytes(s)
 		# print("Write ", s.hex())
 		self.obuf += s
 		while len(self.obuf) > self.BUFSIZE:

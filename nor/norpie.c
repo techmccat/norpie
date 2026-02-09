@@ -126,7 +126,7 @@ void put_address(uint32_t address) {
   gpio_put_masked(ADDR_GPIO_MASK << ADDR_GPIO_SHIFT, address << ADDR_GPIO_SHIFT);
 };
 void set_data_pins(uint16_t data) {
-  gpio_put_masked64(DATA_GPIO_MASK << DATA_GPIO_SHIFT, (uint32_t)data);
+  gpio_put_masked64(DATA_GPIO_MASK << DATA_GPIO_SHIFT, (uint64_t)(data) << DATA_GPIO_SHIFT);
 }
 void put_data(uint16_t data) {
   set_data_pins(data);
@@ -389,9 +389,6 @@ int main() {
   gpio_initial_setup();
 
   stdio_usb_init();
-  while (!stdio_usb_connected()) {
-    fade_led();
-  }
 
   while (1) {
 		// wait for the user to run client app
@@ -403,6 +400,10 @@ int main() {
 		// "AT command", which can still be buffered.
     // don't actually discard because this eats the initial ping (TODO: DTR detect)
 		// usb_serial_flush_input();
+
+    while (!stdio_usb_connected()) {
+      fade_led();
+    }
 
 		while (stdio_usb_connected()) { // is user still connected?
 			tx_wr = false;
@@ -582,6 +583,7 @@ int main() {
 				if ((in_data = stdio_getchar()) >= 0) {
 					uint16_t to_write = (uint16_t)(wdata1) << 8 | in_data;
           set_data_as_output();
+          gpio_put(PIN_WRITE_EN, false);
           set_data_pins(to_write);
 					busy_wait_ns(100);
 					state = S_WRITING;
@@ -593,6 +595,7 @@ int main() {
 				if (do_increment)
 					addr_increment(true);
 				state = S_IDLE;
+				busy_wait_ns(100);
         set_data_as_input();
 				break;
 
