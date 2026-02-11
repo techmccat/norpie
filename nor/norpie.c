@@ -43,12 +43,15 @@ see file COPYING or http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
 
 // 23 pins starting at 0
 #define ADDR_GPIO_SHIFT 0
+#define ADDR_GPIO_END 22
 const uint64_t ADDR_GPIO_MASK = 0x7fffff;
 // 6 pins starting at 26
-#define CONTROL_GPIO_SHIFT 0
+#define CONTROL_GPIO_SHIFT 26
+#define CONTROL_GPIO_END 31
 const uint64_t CONTROL_GPIO_MASK = 0x3f;
 // 16 pins starting at 32
 #define DATA_GPIO_SHIFT 32
+#define DATA_GPIO_END 47
 const uint64_t DATA_GPIO_MASK = 0xffff;
 
 // Define state
@@ -126,7 +129,7 @@ void put_address(uint32_t address) {
   gpio_put_masked(ADDR_GPIO_MASK << ADDR_GPIO_SHIFT, address << ADDR_GPIO_SHIFT);
 };
 void set_data_pins(uint16_t data) {
-  gpio_put_masked64(DATA_GPIO_MASK << DATA_GPIO_SHIFT, (uint64_t)(data) << DATA_GPIO_SHIFTcm);
+  gpio_put_masked64(DATA_GPIO_MASK << DATA_GPIO_SHIFT, (uint64_t)(data) << DATA_GPIO_SHIFT);
 }
 void put_data(uint16_t data) {
   set_data_pins(data);
@@ -281,9 +284,9 @@ void releaseports() {
 void gpio_initial_setup() {
   // disable pulls for:
   // - address
-  for (uint p = 0; p <= 23; ++p) { gpio_init(p); gpio_disable_pulls(p); }
+  for (uint p = ADDR_GPIO_SHIFT; p <= ADDR_GPIO_END; ++p) { gpio_init(p); gpio_disable_pulls(p); }
   // - data
-  for (uint p = 32; p <= 48; ++p) { gpio_init(p); gpio_disable_pulls(p); }
+  for (uint p = DATA_GPIO_SHIFT; p <= DATA_GPIO_END; ++p) { gpio_init(p); gpio_disable_pulls(p); }
   // - control
   for (uint p = PIN_CHIP_EN; p <= PIN_TRISTATE; ++p) { gpio_init(p); gpio_disable_pulls(p); }
   releaseports();
