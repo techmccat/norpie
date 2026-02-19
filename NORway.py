@@ -334,7 +334,7 @@ class NORFlasher(TeensySerial):
 	def programline(self, off, data):
 		assert off&0x1f == 0
 		if isinstance(data, str):
-			data = struct.unpack(">%dH"%(len(data)/2), data)
+			data = struct.unpack(">%dH"%(len(data)//2), data)
 		assert len(data) <= 32
 		saddr = off & ~0x1f
 		self.writeat(0x555, 0xaa)
@@ -349,7 +349,7 @@ class NORFlasher(TeensySerial):
 
 	def programword(self, off, data):
 		if isinstance(data, str):
-			data = struct.unpack(">%dH"%(len(data)/2), data)
+			data = struct.unpack(">%dH"%(len(data)//2), data)
 		assert len(data) <= 2
 
 		offset_2nddie = 0
@@ -367,7 +367,7 @@ class NORFlasher(TeensySerial):
 		ssize = self.getsectorsize(addr*2)
 		assert len(data) == ssize
 		#assert (addr & 0xffff) == 0
-		assert (addr & (ssize/2-1)) == 0
+		assert (addr & (ssize//2-1)) == 0
 
 		use2nddie = 0
 		if (self.MF_ID == 0xEC) and (self.DEVICE_ID == 0x7e0601) and (addr & 0x400000):
@@ -389,7 +389,7 @@ class NORFlasher(TeensySerial):
 			for block in range(0,ssize,0x1000):
 				retries = self.RETRY_COUNT
 				while retries != 0:
-					self.addr(addr+(block/2))
+					self.addr(addr+(block//2))
 					self.write(0x1A | use2nddie)
 					self.write(data[block:block+0x1000])
 
@@ -443,7 +443,7 @@ class NORFlasher(TeensySerial):
 				retries = self.RETRY_COUNT
 				while retries != 0:
 					# enter unlock bypass mode
-					self.addr(addr+(block/2))
+					self.addr(addr+(block//2))
 					self.write(0x1C | use2nddie)
 					self.write(data[block:block+0x1000])
 
@@ -491,7 +491,7 @@ class NORFlasher(TeensySerial):
 			for block in range(0,ssize,0x1000):
 				retries = self.RETRY_COUNT
 				while retries != 0:
-					self.addr(addr+(block/2))
+					self.addr(addr+(block//2))
 					self.write(0x1E)
 					self.write(data[block:block+0x1000])
 
@@ -543,14 +543,14 @@ class NORFlasher(TeensySerial):
 		print("Writing...")
 		ssize = self.getsectorsize(addr)
 		while len(data) >= ssize:
-			print("\r%d KB / %d KB"%((addr-start)/1024, datasize/1024), end=' ')
+			print("\r%d KB / %d KB"%((addr-start)//1024, datasize//1024), end=' ')
 			sys.stdout.flush()
-			self.program(addr/2, data[:ssize], wordmode, ubm, noverify)
+			self.program(addr//2, data[:ssize], wordmode, ubm, noverify)
 			addr += ssize
 			data = data[ssize:]
 			ssize = self.getsectorsize(addr)
 			
-		print("\r%d KB / %d KB"%((addr-start)/1024, datasize/1024), end=' ')
+		print("\r%d KB / %d KB"%((addr-start)//1024, datasize//1024), end=' ')
 		sys.stdout.flush()
 		print()
 
@@ -559,10 +559,10 @@ class NORFlasher(TeensySerial):
 		start = addr
 		print()
 		print("Verifying...")
-		for offset in range(0, len(data)/2, BLOCK):
+		for offset in range(0, len(data)//2, BLOCK):
 			addr = start+offset*2
-			nordata = self.readsector(addr/2, 0x20000)
-			print("\r%d KB / %d KB"%((offset+BLOCK)/512, len(data)/1024), end=' ')
+			nordata = self.readsector(addr//2, 0x20000)
+			print("\r%d KB / %d KB"%((offset+BLOCK)//512, len(data)//1024), end=' ')
 			sys.stdout.flush()
 			if (nordata == data[offset*2:offset*2+BLOCK*2]):
 				continue
@@ -622,12 +622,12 @@ class NORFlasher(TeensySerial):
 		start = addr
 
 		while len(data) >= 0x20000:
-			print("\r%d KB / %d KB"%((addr-start)/1024, datasize/1024), end=' ')
+			print("\r%d KB / %d KB"%((addr-start)//1024, datasize//1024), end=' ')
 			sys.stdout.flush()
-			self.speedtest_write_data(addr/2, data[:0x20000])
+			self.speedtest_write_data(addr//2, data[:0x20000])
 			addr += 0x20000
 			data = data[0x20000:]
-		print("\r%d KB / %d KB"%((addr-start)/1024, datasize/1024), end=' ')
+		print("\r%d KB / %d KB"%((addr-start)//1024, datasize//1024), end=' ')
 		sys.stdout.flush()
 		print()
 
@@ -731,7 +731,7 @@ if __name__ == "__main__":
 		fo = open(sys.argv[3],"wb")
 		for offset in range(0, 0x800000, BLOCK):
 			fo.write(n.readsector(offset, 0x20000))
-			print("\r%d KB / 16384 KB"%((offset+BLOCK)/512), end=' ')
+			print("\r%d KB / 16384 KB"%((offset+BLOCK)//512), end=' ')
 			sys.stdout.flush()
 		print()
 		print("Done. [%s]"%(datetime.timedelta(seconds=time.time() - tStart)))
@@ -745,7 +745,7 @@ if __name__ == "__main__":
 			sys.exit(1)
 		print("Erasing sector/block at address %06x..."%addr, end=' ')
 		sys.stdout.flush()
-		n.erasesector(addr/2)
+		n.erasesector(addr//2)
 		print("Done. [%s]"%(datetime.timedelta(seconds=time.time() - tStart)))
 	elif len(sys.argv) == 3 and sys.argv[2] == "erasechip":
 		n.checkchip()
@@ -832,7 +832,7 @@ if __name__ == "__main__":
 	#	fo = open(sys.argv[3],"wb")
 	#	for offset in range(0, 0x800000, BLOCK):
 	#		fo.write(n.speedtest_read())
-	#		print "\r%d KB / 16384 KB"%((offset+BLOCK)/512),
+	#		print "\r%d KB / 16384 KB"%((offset+BLOCK)//512),
 	#		sys.stdout.flush()
 	#	print
 	#	print "Done. [%s]"%(datetime.timedelta(seconds=time.time() - tStart))

@@ -15,9 +15,8 @@ but it should be easy to port to other RP2350B boards
 by adjusting #defines and GPIO init code to the new pin numbers
 to avoid clashing with buttons/LEDs and whatnot that might be on the board.
 
-I have tested the dump process on a non-booting CECH-3000 slim with Macronix NOR
-and the resulting dump looks fine but more testing might be needed,
-especially for writing which I haven't tried yet.
+I have tested read and buffered write on a non-booting CECH-3000 slim with Macronix NOR,
+but my only attempt at vwrite didn't seem to work (second sector erased and not written to before verification?)
 
 # Installation
 
