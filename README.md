@@ -28,10 +28,11 @@ It should be leftmost resistor below the USB connector when reading the silkscre
 3. Wire up the NOR according to the table below
 (pinouts can be found [on the wiki](https://www.psdevwiki.com/ps3/Hardware_Flashers))
 4. Connect to a PC
-5. Use the NORway.py script to dump the flash or (UNTESTED) write to it
+5. Use the NORway.py script to dump the flash or write to it
 
 
 | NOR | GPIO |
+|---|---|
 |A0-22| 0-22 |
 |D0-16| 32-47|
 |CE   | 26   |
