@@ -15,8 +15,10 @@ but it should be easy to port to other RP2350B boards
 by adjusting #defines and GPIO init code to the new pin numbers
 to avoid clashing with buttons/LEDs and whatnot that might be on the board.
 
-I have tested read and buffered write on a non-booting CECH-3000 slim with Macronix NOR,
-but my only attempt at vwrite didn't seem to work (second sector erased and not written to before verification?)
+Read and buffered write have been tested to work on a now-booting CECH-3000 slim with Macronix NOR. 
+vwrite is broken (second sector erased and not written to before verification?) but I don't think
+I'll bother with fixing it, standard buffered write also does a verification pass at the end
+and it's fast enough for me.
 
 # Installation
 
